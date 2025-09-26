@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<center>
+<div class="container mt-4" style="max-width:800px;">
+    <div style="background:white;padding:1.5rem;border-radius:12px;margin-top:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+        <p><img src="{% static 'img/fondo2.jpg' %}" alt="fondo_2" style="max-width: 100%; height: auto;"></p>
+        <p>
+   <center><h1>Acerca de Patitas Amigables</h1></center>
+        </p>
+        <br />
+        <div class="row">
+            <div class="col-12">
+                <p> 🪐VISION </p>
+                <p>Ser la plataforma digital líder en Mosquera y la región, reconocida por transformar la manera en que las comunidades se relacionan con los animales en situación de refugio, promoviendo una cultura de empatía, adopción responsable y bienestar animal sostenible. </p>
+                <br>
+                <hr />
+                <br>
+                <p> 🎯 Misión </p>
+
+                <p>Brindar una solución innovadora mediante un sistema web georreferenciado que conecte refugios de animales con adoptantes potenciales, facilite el proceso de adopción responsable y ofrezca acompañamiento educativo, contribuyendo así a reducir el abandono animal y mejorar la calidad de vida de los animales rescatados.</p>
+
+                <br />
+                <p>Patitas Amigables es una plataforma dedicada a conectar mascotas en busca de hogar con familias amorosas.</p>
+            </div>
+        </div>
+</center>
+{% endblock %}

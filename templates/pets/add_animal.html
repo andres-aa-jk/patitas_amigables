@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Registrar Animal{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/map.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="form-container">
+    <h2>Registrar Animal</h2>
+    <form method="POST" action="{% url 'pets:add_animal' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="form-group">
+                <div class="error">{{ form.non_field_errors }}</div>
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            {{ form.nombre.label_tag }}
+            {{ form.nombre }}
+            {{ form.nombre.errors }}
+        </div>
+
+        <div class="form-group">
+            {{ form.especie.label_tag }}
+            {{ form.especie }}
+            {{ form.especie.errors }}
+        </div>
+
+        <div class="form-group">
+            {{ form.raza.label_tag }}
+            {{ form.raza }}
+            {{ form.raza.errors }}
+        </div>
+
+        <div class="form-group">
+            {{ form.edad.label_tag }}
+            {{ form.edad }}
+            {{ form.edad.errors }}
+        </div>
+
+        <div class="form-group">
+            {{ form.estado_salud.label_tag }}
+            {{ form.estado_salud }}
+            {{ form.estado_salud.errors }}
+        </div>
+
+        <div class="form-group">
+            {{ form.descripcion.label_tag }}
+            {{ form.descripcion }}
+            {{ form.descripcion.errors }}
+        </div>
+
+        <div class="form-group">
+            {{ form.foto.label_tag }}
+            {{ form.foto }}
+            {{ form.foto.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="map">Ubicación donde se encontró:</label>
+            <div id="map"></div>
+            <div class="location-info">
+                <p>Haz clic en el mapa para marcar la ubicación</p>
+                {{ form.latitud }}
+                {{ form.longitud }}
+                {{ form.latitud.errors }}
+                {{ form.longitud.errors }}
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Registrar Animal</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Inicializar el mapa
+    var map = L.map('map').setView([-12.0464, -77.0428], 13); // Lima, Perú
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    var marker;
+
+    // Agregar marcador al hacer clic
+    map.on('click', function(e) {
+        if (marker) {
+            map.removeLayer(marker);
+        }
+        marker = L.marker(e.latlng).addTo(map);
+        
+        // Actualizar campos ocultos creados por Django (ids generados)
+        var latField = document.getElementById('id_latitud') || document.getElementById('latitud');
+        var lngField = document.getElementById('id_longitud') || document.getElementById('longitud');
+        if (latField) latField.value = e.latlng.lat;
+        if (lngField) lngField.value = e.latlng.lng;
+    });
+
+    // Intentar obtener la ubicación actual
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+            var lat = position.coords.latitude;
+            var lng = position.coords.longitude;
+            map.setView([lat, lng], 15);
+        });
+    }
+
+    // Ensure tiles render correctly once container is visible
+    if (typeof map !== 'undefined') {
+        map.whenReady(function() {
+            setTimeout(function() { map.invalidateSize(); }, 250);
+        });
+    }
+
+    // Small client-side check before submitting the form
+    var form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            var latField = document.getElementById('id_latitud') || document.getElementById('latitud');
+            var lngField = document.getElementById('id_longitud') || document.getElementById('longitud');
+            if (!latField || !lngField || !latField.value || !lngField.value) {
+                e.preventDefault();
+                alert('Por favor selecciona la ubicación en el mapa antes de enviar.');
+                return false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

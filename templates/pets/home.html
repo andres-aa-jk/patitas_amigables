@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="dashboard-container">
+  <center><h1>MASCOTAS EN BUSCA DE HOGAR</h1></center>
+    <div class="map-container" style="position:relative;">
+        <div id="map"></div>
+        <button id="locate-btn" class="btn" style="position:absolute; top:16px; right:16px; z-index:1200;">Localizarme</button>
+    </div>
+    
+    {% if animales %}
+    <div class="pets-grid">
+        {% for animal in animales %}
+        <div class="pet-card">
+            <div class="pet-image">
+                {% if animal.foto %}
+                <img src="{{ animal.foto.url }}" alt="{{ animal.nombre }}">
+                {% else %}
+                <img src="{% static 'images/paw-placeholder.svg' %}" alt="Sin imagen">
+                {% endif %}
+            </div>
+            <div class="pet-info">
+                <h3>{{ animal.nombre }}</h3>
+                <p class="pet-description">{{ animal.descripcion|truncatechars:100 }}</p>
+                <div class="pet-details">
+                    <span><i class="fas fa-birthday-cake"></i> {{ animal.edad }} años</span>
+                    <span><i class="fas fa-paw"></i> {{ animal.get_especie_display }}</span>
+                </div>
+                <a href="#" class="btn">Ver más información</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+<center><div class="empty-state">
+        <img src="{% static 'images/logo.png' %}" alt="No hay mascotas">
+        <h2>No hay mascotas registradas</h2>
+        <p>Actualmente no hay mascotas buscando hogar. ¡Vuelve pronto!</p>
+        {% if user.is_authenticated %}
+        <a href="{% url 'pets:add_animal' %}" class="btn">Registrar una mascota</a>
+        {% else %}
+        <a href="{% url 'users:login' %}" class="btn">Iniciar sesión para registrar</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div></center>
+
+<script>
+// Script único para inicializar el mapa y manejar la localización y filtros
+document.addEventListener('DOMContentLoaded', function() {
+        // Inicializar el mapa
+        var map = L.map('map').setView([4.6097, -74.0817], 11); // Coordenadas por defecto
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Datos de animales (latitud/longitud)
+        var animales = [];
+        {% for animal in animales %}
+            {% if animal.latitud and animal.longitud %}
+                animales.push({
+                    id: {{ animal.id }},
+                    nombre: "{{ animal.nombre|escapejs }}",
+                    especie: "{{ animal.get_especie_display|escapejs }}",
+                    edad: {{ animal.edad|default:'null' }},
+                    descripcion: "{{ animal.descripcion|truncatechars:50|escapejs }}",
+                    foto: "{% if animal.foto %}{{ animal.foto.url }}{% else %}{% static 'images/paw-placeholder.svg' %}{% endif %}",
+                    lat: parseFloat({{ animal.latitud }}),
+                    lng: parseFloat({{ animal.longitud }})
+                });
+            {% endif %}
+        {% endfor %}
+
+        var markers = [];
+        var userMarker = null;
+        var circle = null;
+
+        function clearMarkers() {
+            markers.forEach(function(m){ map.removeLayer(m); });
+            markers = [];
+            if (circle) { map.removeLayer(circle); circle = null; }
+        }
+
+        // Haversine distance in meters
+        function distanceMeters(lat1, lon1, lat2, lon2) {
+            function toRad(x){ return x * Math.PI / 180; }
+            var R = 6378137; // Earth radius in meters
+            var dLat = toRad(lat2 - lat1);
+            var dLon = toRad(lon2 - lon1);
+            var a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function showNearby(lat, lng) {
+            clearMarkers();
+            // draw 1km circle
+            circle = L.circle([lat, lng], { radius: 1000, color: '#8C5E3C', fillOpacity: 0.05 }).addTo(map);
+
+            animales.forEach(function(a){
+                var d = distanceMeters(lat, lng, a.lat, a.lng);
+                if (d <= 1000) {
+                    var m = L.marker([a.lat, a.lng], {
+                        icon: L.divIcon({ className: 'location-marker', html: '<i class="fas fa-paw"></i>', iconSize: [30,30] })
+                    }).addTo(map);
+                    var popup = `
+                        <div class="map-popup">
+                            <img src="${a.foto}" alt="${a.nombre}" />
+                            <h3>${a.nombre}</h3>
+                            <p>${a.especie} · ${a.edad ? a.edad + ' años' : ''}</p>
+                            <p>${a.descripcion}</p>
+                        </div>`;
+                    m.bindPopup(popup);
+                    markers.push(m);
+                }
+            });
+        }
+
+        // Localizar al usuario
+        var locateBtn = document.getElementById('locate-btn');
+        locateBtn.addEventListener('click', function(){
+            if (!navigator.geolocation) {
+                alert('Geolocalización no soportada por el navegador.');
+                return;
+            }
+            locateBtn.disabled = true;
+            locateBtn.textContent = 'Localizando...';
+            navigator.geolocation.getCurrentPosition(function(pos){
+                var lat = pos.coords.latitude;
+                var lng = pos.coords.longitude;
+                if (userMarker) { map.removeLayer(userMarker); }
+                userMarker = L.marker([lat, lng], { title: 'Tu ubicación' }).addTo(map);
+                map.setView([lat, lng], 14);
+                showNearby(lat, lng);
+                locateBtn.textContent = 'Localizarme';
+                locateBtn.disabled = false;
+            }, function(err){
+                console.warn(err);
+                alert('No se pudo obtener la ubicación. Asegúrate de permitir el acceso.');
+                locateBtn.textContent = 'Localizarme';
+                locateBtn.disabled = false;
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        });
+
+        // If user already allowed location previously, optionally try to auto-locate
+        // map.invalidateSize when ready
+        map.whenReady(function() { setTimeout(function(){ map.invalidateSize(); }, 250); });
+
+});
+</script>
+
+    <style>
+    margin-left: 0;
+    max-width: none;
+}
+
+.dashboard-container h1 {
+    margin-bottom: 2rem;
+    color: var(--text-color);
+}
+
+.pets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-top: 2rem;
+}
+
+.pet-card {
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: transform 0.3s ease;
+}
+
+.pet-card:hover {
+    transform: translateY(-5px);
+}
+
+.pet-image {
+    width: 100%;
+    height: 200px;
+    overflow: hidden;
+}
+
+.pet-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pet-info {
+    padding: 1.5rem;
+}
+
+.pet-info h3 {
+    margin: 0 0 0.5rem 0;
+    color: var(--text-color);
+}
+
+.pet-description {
+    color: #666;
+    margin-bottom: 1rem;
+    line-height: 1.5;
+}
+
+.pet-details {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.pet-details span {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.pet-details i {
+    color: var(--primary-color);
+    margin-right: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .dashboard-container {
+        padding: 1rem;
+    }
+
+    .pets-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

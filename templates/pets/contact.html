@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<center>
+<div class="container mt-4" style="max-width:800px;">
+    <div style="background:white;padding:1.5rem;border-radius:12px;margin-top:1rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+        <center><h1>Contáctanos</h1></center>
+        <p style="text-align:center;max-width:720px;margin:0.75rem auto 1.25rem;">Si quieres contactarnos, elige una de las siguientes opciones. Con gusto te atenderemos.</p>
+<br>
+        <div class="contact-grid" style="margin-top:1rem;">
+            <div class="contact-card">
+                <div class="contact-icon">📸</div>
+                <h3>Instagram</h3>
+                <p><a href="https://www.instagram.com/patitas_amigables_" target="_blank" rel="noopener">@patitas_amigables_</a></p>
+            </div>
+        </br>
+        <br>
+            <div class="contact-card">
+                <div class="contact-icon">💬</div>
+                <h3>WhatsApp</h3>
+                <p><a href="https://wa.me/573148283674" target="_blank" rel="noopener">+57 314 828 3674</a></p>
+            </div>
+        </br>
+            <div class="contact-card">
+                <div class="contact-icon">✉️</div>
+                <h3>Correo</h3>
+                <p><a href="mailto:patitasamigablesz@gmail.com">patitasamigablesz@gmail.com</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+</center>
+{% endblock %}
